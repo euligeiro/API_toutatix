@@ -1,0 +1,495 @@
+openapi: 3.0.1
+info:
+  title: Simple Library API
+  description: This is a sample Library API.
+  contact:
+    email: emilien.micard@univ-lorraine.fr
+  version: 1.0.0
+servers:
+- url: https://library.micard-family.fr/api
+tags:
+- name: login
+  description: Log In
+- name: books
+  description: Access to Books Library
+paths:
+  /authenticate:
+    post:
+      tags:
+      - login
+      summary: LogIn method to retrieve Token
+      operationId: login
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              required:
+              - name
+              - password
+              properties:
+                name:
+                  type: string
+                  description: User's name
+                password:
+                  type: string
+                  description: User's password
+        required: true
+      responses:
+        200:
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthAccepted'
+        401:
+          description: Bad Authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRefused'
+  /books:
+    get:
+      tags:
+      - books
+      summary: Get All Books
+      operationId: getBooks
+      parameters:
+      - name: x-access-token
+        in: header
+        description: Access Token
+        schema:
+          type: string
+      responses:
+        200:
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+        401:
+          description: Bad Authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRefused'
+        403:
+          description: Access Denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDenied'
+      security:
+      - api_key: []
+    post:
+      tags:
+      - books
+      summary: Add a new book to the library (admin only)
+      operationId: addBook
+      parameters:
+      - name: x-access-token
+        in: header
+        description: Access Token
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              required:
+              - author
+              - description
+              - id
+              - name
+              properties:
+                id:
+                  type: integer
+                  description: Book's ID
+                  format: int32
+                name:
+                  type: string
+                  description: Book's name
+                author:
+                  type: string
+                  description: Author
+                description:
+                  type: string
+                  description: Book's description
+        required: true
+      responses:
+        201:
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookAdded'
+        401:
+          description: Bad Authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRefused'
+        403:
+          description: Access Denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDenied'
+      security:
+      - api_key: []
+  /books/{bookId}:
+    get:
+      tags:
+      - books
+      summary: Get Book by ID
+      operationId: getBookByID
+      parameters:
+      - name: x-access-token
+        in: header
+        description: Access Token
+        schema:
+          type: string
+      - name: bookId
+        in: path
+        description: ID of book to return
+        required: true
+        schema:
+          type: integer
+      responses:
+        200:
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        401:
+          description: Bad Authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRefused'
+        403:
+          description: Access Denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDenied'
+        404:
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFound'
+      security:
+      - api_key: []
+    put:
+      tags:
+      - books
+      summary: Modify a book to the library (admin only)
+      operationId: modifyBook
+      parameters:
+      - name: x-access-token
+        in: header
+        description: Access Token
+        schema:
+          type: string
+      - name: bookId
+        in: path
+        description: ID of book to return
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              properties:
+                name:
+                  type: string
+                  description: Book's name
+                author:
+                  type: string
+                  description: Author
+                description:
+                  type: string
+                  description: Book's description
+      responses:
+        200:
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookUpdated'
+        401:
+          description: Bad Authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRefused'
+        403:
+          description: Access Denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDenied'
+        404:
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFound'
+      security:
+      - api_key: []
+    delete:
+      tags:
+      - books
+      summary: Delete a book to the library (admin only)
+      operationId: deleteBook
+      parameters:
+      - name: x-access-token
+        in: header
+        description: Access Token
+        schema:
+          type: string
+      - name: bookId
+        in: path
+        description: ID of book to return
+        required: true
+        schema:
+          type: integer
+      responses:
+        200:
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDeleted'
+        401:
+          description: Bad Authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRefused'
+        403:
+          description: Access Denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDenied'
+        404:
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFound'
+      security:
+      - api_key: []
+  /books/{bookId}/image:
+    get:
+      tags:
+      - books
+      summary: Get Book's Image by Book's ID (if exists)
+      operationId: getImageByBookID
+      parameters:
+      - name: x-access-token
+        in: header
+        description: Access Token
+        schema:
+          type: string
+      - name: bookId
+        in: path
+        description: ID of book to return
+        required: true
+        schema:
+          type: integer
+      responses:
+        200:
+          description: Image
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                type: string
+                format: binary
+        401:
+          description: Bad Authentication
+          content:
+            image/png:
+              schema:
+                $ref: '#/components/schemas/AuthRefused'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRefused'
+        403:
+          description: Access Denied
+          content:
+            image/png:
+              schema:
+                $ref: '#/components/schemas/AccessDenied'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDenied'
+        404:
+          description: Not Found
+          content:
+            image/png:
+              schema:
+                $ref: '#/components/schemas/NotFound'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFound'
+      security:
+      - api_key: []
+    post:
+      tags:
+      - books
+      summary: Add Image to the specified Book (admin only)
+      operationId: modifyBookImageByBookID
+      parameters:
+      - name: x-access-token
+        in: header
+        description: Access Token
+        schema:
+          type: string
+      - name: bookId
+        in: path
+        description: ID of book to return
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              properties:
+                file:
+                  type: string
+                  description: The file image to upload.
+                  format: binary
+      responses:
+        200:
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookUpdated'
+        401:
+          description: Bad Authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRefused'
+        403:
+          description: Access Denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDenied'
+      security:
+      - api_key: []
+components:
+  schemas:
+    AuthRefused:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Authentication failed. User not found. | Authentication failed.
+            Wrong . | No Permission
+    AuthAccepted:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Enjoy your token!
+        token:
+          type: string
+          example: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyIkX18iOnsic3RyaWN0TW9kZSI6dHJ1ZSwic2VsZWN0ZWQiOnt9LCJnZXR0ZXJzIjp7fSwiX2lkIjoiNjExNjMwYjVhZTY0OTAwMDFlMGEzNWFiIiwid2FzUG9wdWxhdGVkIjpmYWxzZSwiYWN0aXZlUGF0aHMiOnsicGF0aHMiOnsiX2lkIjoiaW5pdCIsIm5hbWUiOiJpbml0IiwicGFzc3dvcmQiOiJpbml0IiwiYWRtaW4iOiJpbml0IiwiX192IjoiaW5pdCJ9LCJzdGF0ZXMiOnsiaWdub3JlIjp7fSwiZGVmYXVsdCI6e30sImluaXQiOnsiX2lkIjp0cnVlLCJuYW1lIjp0cnVlLCJwYXNzd29yZCI6dHJ1ZSwiYWRtaW4iOnRydWUsIl9fdiI6dHJ1ZX0sIm1vZGlmeSI6e30sInJlcXVpcmUiOnt9fSwic3RhdGVOYW1lcyI6WyJyZXF1aXJlIiwibW9kaWZ5IiwiaW5pdCIsImRlZmF1bHQiLCJpZ25vcmUiXX0sInBhdGhzVG9TY29wZXMiOnt9LCJjYWNoZWRSZXF1aXJlZCI6e30sInNlc3Npb24iOm51bGwsIiRzZXRDYWxsZWQiOnt9LCJlbWl0dGVyIjp7Il9ldmVudHMiOnt9LCJfZXZlbnRzQ291bnQiOjAsIl9tYXhMaXN0ZW5lcnMiOjB9LCIkb3B0aW9ucyI6eyJza2lwSWQiOnRydWUsImlzTmV3IjpmYWxzZSwid2lsbEluaXQiOnRydWUsImRlZmF1bHRzIjp0cnVlfX0sImlzTmV3IjpmYWxzZSwiJGxvY2FscyI6e30sIiRvcCI6bnVsbCwiX2RvYyI6eyJfaWQiOiI2MTE2MzBiNWFlNjQ5MDAwMWUwYTM1YWIiLCJuYW1lIjoiSm9obi5Eb2UiLCJwYXNzd29yZCI6InBhc3N3b3JkIiwiYWRtaW4iOmZhbHNlLCJfX3YiOjB9LCIkaW5pdCI6dHJ1ZSwiaWF0IjoxNjMxMjcyNTY0LCJleHAiOjE2MzEzNTg5NjR9.yjaq-1Jm29I5saf7lIivntZ7ZTbTxYnx95xS8-pOZ58
+    AccessDenied:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: 'Access Denied : Not Allowed Operation with user''s privilege'
+    NotFound:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Resource not found
+    Book:
+      required:
+      - author
+      - description
+      - id
+      - name
+      type: object
+      properties:
+        id:
+          type: integer
+          description: id
+        name:
+          type: string
+          example: My Book
+        author:
+          type: string
+          example: John Doe
+        description:
+          type: string
+          example: The Greatest Book of the year...
+        imagefilename:
+          type: string
+        imagesubpath:
+          type: string
+    BookAdded:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Book <ID> created!
+    BookUpdated:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Book <ID> Updated!
+    BookDeleted:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Book <ID> Sucessfully Deleted !
+  securitySchemes:
+    api_key:
+      type: apiKey
+      name: x-access-token
+      in: header
+x-sortMethodsBy:
+- path
+- operation
+- summary

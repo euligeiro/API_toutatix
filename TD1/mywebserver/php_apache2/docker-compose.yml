@@ -1,0 +1,42 @@
+services:
+  web:
+    build:
+      context: .
+    container_name: web
+    ports:
+      - "8080:80"           # aceder ao site via http://localhost:8080
+    volumes:
+      - ./app:/var/www/html 
+      - ./web/000-default.conf:/etc/apache2/sites-available/000-default.conf:ro
+      - ./web/extra-php.ini:/usr/local/etc/php/conf.d/extra-php-config.ini:ro
+      # códo PHP local → container
+    depends_on:
+      - db
+
+  db:
+    image: mariadb:12.1
+    container_name: mariadb
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpass
+      MARIADB_DATABASE: test
+      MARIADB_USER: test
+      MARIADB_PASSWORD: test
+    ports:
+      - "3307:3306"         # aceder via localhost:3306
+    volumes:
+      - ./db/data/:/var/lib/mysql
+      - ./db/articles.sql:/docker-entrypoint-initdb.d/articles.sql  # inicializar BD com script SQL
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin
+    restart: always
+    ports:
+      - "8081:80"           # aceder via http://localhost:8081
+    environment:
+      PMA_HOST: db
+      PMA_USER: test
+      PMA_PASSWORD: test
+    depends_on:
+      - db

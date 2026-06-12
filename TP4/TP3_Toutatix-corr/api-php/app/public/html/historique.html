@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TOUTATIX – Historique</title>
+  <link href="https://fonts.googleapis.com/css2?family=Capriola&family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/historique.css"/>
+</head>
+<body>
+
+
+
+  <!-- ===== PAGE WRAPPER ===== -->
+  <div id="page-content">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+      <div class="page-header-text">
+        <div class="badge-protege">Accès Protégé</div>
+        <h1>Historique</h1>
+        <p>Consultez tous les prédictions de l'AI Gauloise</p>
+      </div>
+      <div class="page-header-bars">
+        <div class="bar-yellow"></div>
+        <div class="bar-quad"></div>
+      </div>
+    </div>
+
+    <!-- MAIN LAYOUT -->
+    <div class="historique-layout">
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Filtres</div>
+          <button class="filter-btn active" data-filter="all">
+            <span class="filter-icon icon-all">≡</span>
+            Tous
+            <span class="count" id="count-all">–</span>
+          </button>
+          <button class="filter-btn" data-filter="win">
+            <span class="filter-icon icon-win-f">✓</span>
+            Réussis
+            <span class="count" id="count-win">–</span>
+          </button>
+          <button class="filter-btn" data-filter="lose">
+            <span class="filter-icon icon-lose-f">✕</span>
+            Ratées
+            <span class="count" id="count-lose">–</span>
+          </button>
+          <button class="filter-btn" data-filter="null">
+            <span class="filter-icon icon-null-f">–</span>
+            Nuls
+            <span class="count" id="count-null">–</span>
+          </button>
+          <button class="filter-btn" data-filter="nofb">
+            <span class="filter-icon icon-nofb-f">◌</span>
+            Sans feedback
+            <span class="count" id="count-nofb">–</span>
+          </button>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Actions</div>
+          <button class="action-btn" id="btn-sidebar-zip">
+            <span class="action-icon">
+              <svg width="14" height="14" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M9 2 L9 12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                <path d="M5 8.5 L9 13 L13 8.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2 14 L2 16 L16 16 L16 14" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            Télécharger ZIP
+          </button>
+          <button class="action-btn danger" id="btn-sidebar-reset">
+            <span class="action-icon">🗑</span> Réinitialiser
+          </button>
+          <button class="action-btn" id="btn-deconnexion" style="display:none;">
+            <span class="action-icon">🔓</span> Déconnexion
+          </button>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main class="main-content">
+
+        <!-- RESUME CARDS -->
+        <section class="resume-section">
+          <div class="section-title">Résumé</div>
+          <div class="resume-grid">
+            <div class="resume-card card-total">
+              <div class="card-number" id="stat-total">–</div>
+              <div class="card-label">Total</div>
+            </div>
+            <div class="resume-card card-win">
+              <div class="card-number" id="stat-win">–</div>
+              <div class="card-label">Réussies</div>
+            </div>
+            <div class="resume-card card-lose">
+              <div class="card-number" id="stat-lose">–</div>
+              <div class="card-label">Ratées</div>
+            </div>
+            <div class="resume-card card-null">
+              <div class="card-number" id="stat-null">–</div>
+              <div class="card-label">Nul</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DOWNLOAD BUTTON -->
+        <button id="btn-download-zip" class="btn-download-zip">
+          <span class="dl-icon">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M9 2 L9 12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+              <path d="M5 8.5 L9 13 L13 8.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M2 14 L2 16 L16 16 L16 14" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          Télécharger toutes les images
+        </button>
+
+        <!-- GUESSES LIST -->
+        <section class="predictions-section">
+          <div class="section-title">Prédictions</div>
+          <div class="guesses-list" id="guesses-list">
+            <div class="state-msg">
+              <div class="spinner"></div>
+              <p>Chargement…</p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+
+  <!-- ===== LOGIN MODAL ===== -->
+  <div class="modal-overlay" id="login-modal">
+    <div class="modal-box">
+      <div class="modal-lock">🔒</div>
+      <div class="modal-title">ZONE PROTÉGÉE</div>
+      <div class="modal-subtitle">
+        Connectez-vous pour accéder à l'historique des prédictions de l'IA Gauloise.
+      </div>
+      <div class="modal-input-wrap">
+        <span class="input-icon">✉</span>
+        <input type="text" id="input-username" placeholder="Email" autocomplete="username"/>
+      </div>
+      <div class="modal-input-wrap">
+        <span class="input-icon">🔑</span>
+        <input type="password" id="input-password" placeholder="Mot de passe" autocomplete="current-password"/>
+      </div>
+      <div class="modal-error" id="login-error"></div>
+      <button id="btn-login">
+        <span class="btn-text">↪ SE CONNECTER</span>
+        <span class="login-spinner"></span>
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ===== CONFIRM RESET MODAL ===== -->
+  <div class="confirm-modal hidden" id="confirm-modal">
+    <div class="confirm-box">
+      <h3>⚠ Réinitialisation</h3>
+      <p>Cette action supprimera <strong>tous les guesses</strong> et <strong>toutes les images</strong>. Action irréversible.</p>
+      <div class="confirm-btns">
+        <button class="btn-cancel" id="btn-cancel-del">Annuler</button>
+        <button class="btn-confirm-del" id="btn-confirm-del">Supprimer tout</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="/js/historique.js"></script>
+</body>
+</html>

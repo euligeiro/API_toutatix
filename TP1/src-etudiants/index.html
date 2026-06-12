@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css?family=Montserrat" rel="stylesheet" type="text/css">
+
+    <!-- Font Awesome CSS -->
+    <link rel='stylesheet' href='https://use.fontawesome.com/releases/v5.3.1/css/all.css'>
+    <link rel="stylesheet" href="./style.css">
+    
+
+    <script>
+        //api infos (globales)
+        var API_HOST = "https://library.micard-family.fr";
+        var API_PORT = 443;
+
+        /**
+         * fonction qui prend en charge l'erreur et detecte notamment les erreur d'authentification.
+         * 
+         * ARGS : 
+         * - statusCode : le status code de la réponse HTTP
+         * - statusText : le status text de la réponse HTTP
+         * - jsonData : la réponse json 
+         * - reconnection_callback_function : la fonction à rappeler une fois la tentative de reconnexion effectuée 
+         */
+        function handleException(statusCode, statusText, jsonData, reconnection_callback_function) {
+
+            // Si le status de la reponse est 401 : Je tente une connexion
+            if (statusCode == 401) {
+                // J'ouvre une fenêtre d'authentification 
+                // et je passe en paramètre la fonction à
+                // rappeler si la connexion réussie
+                authenticate(reconnection_callback_function);
+                return;
+            }
+
+            // J'affiche un message d'alerte avec le message d'erreur et le code retour
+            var msg = "";
+            msg += "Code: " + statusCode + "\n";
+            msg += "Text: " + statusText + "\n";
+            if (jsonData != null) {
+                msg += "\n" + jsonData.message + "\n";
+            }
+            alert(msg);
+        }
+
+        /**
+         * Fonction qui gère l'authentification : 
+         * Elle affiche le formulaire d'identification (#loginModal) 
+         * et tente une connexion pour récupérer le token.
+         * Si l'authentification échoue, l'erreur est affichée en rouge dans le formulaire
+         * Sinon le token est stocké dans sessionStorage, le form est fermé et la fonction displayBookList est rappelée
+         */
+        function authenticate(reconnection_callback_function) {
+            // Affiche le formulaire qui a pour id : loginModal.
+            let modal = document.getElementById('loginModal');
+            modal.style.display='block';
+
+            //changement du comportement lorsque le formulaire loginForm est soumit
+            let formlogin = document.querySelector('#loginForm');
+            formlogin.addEventListener('submit', event => {
+                //annule la validation (envoi) par défaut du formulaire.
+                event.preventDefault();
+
+                //récupération des identifiants (username/password) du form et convertion ==> name=...&password=...
+                let formData = new FormData(formlogin);
+                let formDataString = new URLSearchParams(formData).toString();
+
+                let statusCode;
+
+                //appel API : /api/authenticate pour poster les identifiants et tenter de récupérer un token d'authentification 
+                fetch( API_HOST + ':' + API_PORT + '/api/authenticate',  {
+                    method: 'POST',
+                    headers: {
+                        //les identifiants sont envoyés sous forme de x-www-form-urlencoded
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                    },
+                    body: formDataString //passage de paramètres sous forme x-www-form-urlencoded : name=...&password=...
+                    })
+                    .then( response => {
+                        statusCode = response.status; //récupration du status code HTTP
+                        return response.json(); //extrait le json de la réponse (promise / async)
+                    })
+                    .then((data) => { //récupration de la réponse json ==> data
+
+                        if (statusCode==200 || statusCode==201)
+                        {
+                            // je récupère le token (propriété 'token' de l'objet message)
+                            // et le 'set' dans le sessionStorage
+                            sessionStorage.setItem('token', data.token);
+
+                            // Je cache le formulaire 
+                            modal.style.display='none';
+
+                            // si la fonction reconnection_callback_function est définie : Je l'appelle
+                            // (dans notre cas, c'est pour rappeler la fonction displayBooksList)
+                            if (reconnection_callback_function) {
+                                reconnection_callback_function();
+                            }
+                        }
+                        else{
+                            //affiche l'erreur
+                            document.querySelector('#authError').innerText = statusCode + " : " + data.message;
+                        }
+                        
+                    })
+                    .catch( error => {
+                        document.querySelector('#authError').innerText = error;
+                    });  
+            });
+
+        }
+
+        /**
+         * Fonction qui se charge de faire l'appel de la route /api/books 
+         * pour récupérer tous les livres
+         */
+        function displayBooksList() {
+            let statusCode;
+            let statusText;
+
+            // Réalisation de la requête get sur l'API pour récupérer tous les livres
+            fetch( API_HOST + ':' + API_PORT + '/api/books', {
+                method: 'GET',
+                    headers: {
+                        "x-access-token": sessionStorage.getItem('token') //on passe bien le token via le header "x-access-token"
+                    }
+                })
+                .then( response => { //
+                    statusCode = response.status; //récupration du status code HTTP
+                    statusText = response.statusText; //récupration du status code HTTP (text)
+                    
+                    return response.json(); //extrait le json de la réponse (promise / async)
+                })
+                .then( data =>{ //récupration de la réponse json ==> data
+                    if (statusCode==200) //si status code == 200
+                    {
+                        books = data; // le contenu du corps de la réponse représente la collection des livres au format json
+                        
+                        booksListSuccess(books);
+                    }
+                    else{
+                        // le dernier paramètre est la fonction à rappeler si en se reconnecte
+                        handleException(statusCode, statusText, data, displayBooksList);
+                    }
+                    
+                })
+                .catch( error => {
+                    console.log(error);
+                    //document.getElementById('authError').text(error/* + " : " + request.responseJSON.message*/);
+                });  
+        }
+
+        /**
+         * Fonction qui parcoure la liste de livres et 
+         * appelle la fonction bookAddRow pour chacun d'entre eux.
+         */
+        function booksListSuccess(books) {
+
+            // Si booksTable contient déjà des livres, je la vide
+            if (document.querySelectorAll("#booksTable tbody").length != 0) {
+                document.querySelector("#booksTable tbody").innerHTML="";
+            }
+            // On itère sur chacun des livres
+            books.forEach(book => {
+                // On appelle la fonction qui ajoute une ligne (un livre) dans la table
+                bookAddRow(book);
+            });
+        }
+
+        /**
+         * La fonction qui ajoute une ligne d'un livre dans la table
+         * (la variable book contient un objet livre déjà parsé)
+         */
+        function bookAddRow(book) {
+            // On vérifie que la balide tbody existe, sinon on l'ajoute
+            if (document.querySelectorAll("#booksTable tbody").length == 0) {
+                document.querySelector("#booksTable").innerHTML += "<tbody></tbody>";
+            }
+
+            // Ajoute une ligne à la table (fonction bookBuildTableRow)
+            document.querySelector("#booksTable tbody").innerHTML += bookBuildTableRow(book);
+            
+            // si le champs imagefilename de l'objet book est renseigné, 
+            // je récupère l'image et la mets dans la première colonne du tableau
+            if (book.imagefilename) {
+                loadImageForBook(book);
+            }
+        }
+
+        var MAX_ID = -1; //gestion du nouvel id de livre (utile lors de l'ajout)
+
+        /**
+         * Construit, en HTML, la ligne d'un livre
+         */
+        function bookBuildTableRow(book) {
+
+            if (MAX_ID < book.id) {
+                MAX_ID = book.id;
+            }
+
+            var ret =
+                "<tr>" +
+                "<td class=\"align-middle\"><img width=100 id=\"image_" + book.id + "\"/></td>" +
+                "<td class=\"align-middle\">" + book.name + "</td>" +
+                "<td class=\"align-middle\">" + book.author + "</td>" +
+                "<td class=\"align-middle\">" + book.description + "</td>" +
+                "<td class='align-middle'><button onclick=\"addormodifyBook(" + book.id + ");\" type='button' class='editbtn'><i class='fa fa-pen'></i></button></td>" +
+                "<td class='align-middle'><button onclick='removeBook(" + book.id + ");' type='button' class='cancelbtn'><i class='fa fa-trash'></i></button></td>" +
+
+                "</tr>";
+            return ret;
+        }
+
+        /**
+         * Execute la requête permettant de récupérer l'image d'un livre
+         * (on ne peut pas directement mettre une url dans l'attribut src de img car il faut faire une requête avec le token)
+         */
+        function loadImageForBook(book) {
+
+            let statusCode;
+            let statusText;
+
+            // Réalisation de la requête post sur l'API
+            fetch( API_HOST + ":" + API_PORT + "/api/books/" + book.id + "/image", {
+                method: 'GET',
+                    headers: {
+                        
+    
+                        "x-access-token": sessionStorage.getItem('token')
+                    }
+                })
+                .then( response => {
+                    statusCode = response.status; //récupration du status code HTTP
+                    statusText = response.statusText; //récupration du status code HTTP (text)
+                    
+                    return response.blob(); //extrait le binaire de l'image (blob)
+                })
+                .then( imageblob =>{
+                    if (statusCode==200) 
+                    {
+                        //convertion du binaire de l'image en URL blob et affectation en tant qu'attr src sur l'image concernée
+                        //==> cela affichera l'image dans la balise img en html
+                        var url = window.URL || window.webkitURL;
+                        var src = url.createObjectURL(imageblob);
+                        document.querySelector('#image_' + book.id).src = src;
+                    }
+                    
+                })
+
+        }
+
+
+        /**
+         * Fonction qui gère la modif ou l'ajout d'un livre : 
+         * Elle affiche le formulaire (#addUpdateBookForm) 
+         */
+        function addormodifyBook(bookid) {
+            let statusCode;
+            let statusText;
+
+            document.querySelector('#addUpdateBookError').innerText = "";
+
+            if (bookid) { //si id est renseigné, c'est une modification
+
+                // Réalisation de la requête sur l'API pour récupérer les infos  
+                // d'un livre (par son id)
+
+                fetch( API_HOST + ':' + API_PORT + '/api/books/' + bookid , {
+                method: 'GET',
+                    headers: {
+                        "x-access-token": sessionStorage.getItem('token')
+                    }
+                })
+                .then( response => {
+                    statusCode = response.status;
+                    statusText = response.statusText;
+                    
+                    return response.json(); //extrait le json de la réponse (promise / async)
+                })
+                .then( data =>{ //récupration de la réponse json ==> data ==> infos d'un livre
+                    if (statusCode==200)
+                    {
+                        //
+                        book = data;
+                        
+                        //modification du champs caché 'action' du formulaire pour y affecter la valeur 'modify' (servira lors de la soumission du form)
+                        document.querySelector("#addUpdateBookForm").elements["action"].value = "modify";
+
+                        //modification du titre du formulaire
+                        document.querySelector('#addUpdateBookModalLabel').innerText = "Modifier le livre : '" + book.id + "'";
+                        
+                        //modification du champs readonly (non modifiable) 'id' du formulaire pour y affecter l'id du livre à modifier
+                        document.querySelector("#addUpdateBookForm").elements["id"].value = book.id + "";
+                        document.querySelector("#addUpdateBookForm").elements["id"].readonly = true;
+                            
+                        //préremplissage des champs name, author et description
+                        document.querySelector("#addUpdateBookForm").elements["name"].value = book.name;
+                        document.querySelector("#addUpdateBookForm").elements["author"].value = book.author;
+                        document.querySelector("#addUpdateBookForm").elements["description"].value = book.description;
+                        
+                        //affichage de la fenêtre modale contenant le formulaire
+                        let modal = document.getElementById('addUpdateBookModal');
+                        modal.style.display='block';
+                    }
+                    else{
+                        // affichage de l'erreur (dans la fenêtre modale contenant le formulaire)
+                        document.querySelector("#addUpdateBookError").innerText(data.message);
+                    }
+                    
+                })
+                
+            } else { // sinon, c'est un ajout (nouveau livre)
+                //modification du champs caché 'action' du formulaire pour y affecter la valeur 'add' (servira lors de la soumission du form)
+                document.querySelector("#addUpdateBookForm").elements["action"].value = "add";
+                        
+                //modification du titre du formulaire
+                document.querySelector('#addUpdateBookModalLabel').innerText = "Nouveau livre";
+
+                //préremplissage du champs 'id' du formulaire pour y affecter l'id du nouveau livre
+                document.querySelector("#addUpdateBookForm").elements["id"].value = (MAX_ID + 1) + "";
+                document.querySelector("#addUpdateBookForm").elements["id"].readonly = false;
+
+                //préremplissage des champs name, author et description à vide
+                document.querySelector("#addUpdateBookForm").elements["name"].value = "";
+                document.querySelector("#addUpdateBookForm").elements["author"].value = "";
+                document.querySelector("#addUpdateBookForm").elements["description"].value = "";
+
+                //affichage de la fenêtre modale contenant le formulaire
+                let modal = document.getElementById('addUpdateBookModal');
+                modal.style.display='block';
+            }
+        }
+
+
+
+
+        /*
+        Fonction importante qui initialise les "callbacks" appelés lorsque les formulaires sont validés
+        */
+        function initSubmitCallbacks() {
+
+
+            //Défini la fonction qui est appelée lorsque l'événement 'submit' 
+            //du formlaire de modif ou d'ajout d'un livre
+
+            document.querySelector("#addUpdateBookForm").addEventListener('submit', event => {
+                // Empêche le "submit" par défaut de se produire
+                event.preventDefault();
+
+                //retrieve book id
+                let book_id = document.querySelector("#addUpdateBookForm").elements["id"].value;
+                let action = document.querySelector("#addUpdateBookForm").elements["action"].value;
+
+                if (action == "add") // add
+                {
+                    // Sérialise le contenu du formulaire sous la forme "name=...&author=...&description=..."
+                    let addUpdateBookForm = document.querySelector('#addUpdateBookForm');
+                    let formData = new FormData(addUpdateBookForm);
+                    let formDataString = new URLSearchParams(formData).toString();
+
+                    // Réalisation de la requête post sur l'API pour ajouter un livre
+                    fetch( API_HOST + ':' + API_PORT + '/api/books', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', //les champs sont envoyés sous forme de x-www-form-urlencoded
+                            "x-access-token": sessionStorage.getItem('token')
+                        },
+                        body: formDataString //passage de paramètres sous forme x-www-form-urlencoded : name=...&author=...&description=...
+                        })
+                        .then( response => {
+                            statusCode = response.status;
+                            return response.json(); //extrait le json de la réponse (promise / async)
+                        })
+                        .then((data) => {
+
+                            if (statusCode==200 || statusCode==201)
+                            {
+                                // Je cache le formulaire 
+                                let modal = document.getElementById('addUpdateBookModal');
+                                modal.style.display='none';
+                                
+                                displayBooksList();
+                            }
+                            else
+                            {
+                                // affichage de l'erreur (dans la fenêtre modale contenant le formulaire)
+                                document.querySelector("#addUpdateBookError").innerText(data.message);
+                            }
+                        })
+                
+                    
+
+                } 
+                else // modif
+                {
+
+                    // Sérialise le contenu du formulaire sous la forme "name=...&author=...&description=..."
+                    let addUpdateBookForm = document.querySelector('#addUpdateBookForm');
+                    let formData = new FormData(addUpdateBookForm);
+                    let formDataString = new URLSearchParams(formData).toString();
+
+                    // Réalisation de la requête put sur l'API pour ajouter une shoppinglist
+                    fetch( API_HOST + ':' + API_PORT + '/api/books', {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', //les champs sont envoyés sous forme de x-www-form-urlencoded
+                            "x-access-token": sessionStorage.getItem('token') 
+                        },
+                        
+                        body: formDataString //passage de paramètres sous forme x-www-form-urlencoded : name=...&author=...&description=...
+                        })
+                        .then( response => {
+                            statusCode = response.status;
+                            return response.json(); //extrait le json de la réponse (promise / async)
+                            
+                        })
+                        .then((data) => {
+
+                            if (statusCode==200 || statusCode==201)
+                            {
+                                // Je cache le formulaire 
+                                let modal = document.getElementById('addUpdateBookModal');
+                                modal.style.display='none';
+                                
+                                displayBooksList();
+                            }
+                            else
+                            {
+                                // le dernier paramètre est la fonction à rappeler si en se reconnecte
+                                document.querySelector("#addUpdateBookError").innerText(data.message);
+                            }
+                        })
+                }
+            });
+        }
+
+        /*
+        Fonction qui supprime un livre (id) 
+        */
+        function removeBook(book_id) {
+
+            let confirmdelete = confirm("Are you sure ?");
+            if (confirmdelete) {
+
+                fetch( API_HOST + ":" + API_PORT + "/api/books/" + book_id, {
+                    method: 'DELETE',
+                        headers: {
+                            "x-access-token": sessionStorage.getItem('token')
+                        }
+                    })
+                    .then( response => {
+                        statusCode = response.status;
+                        return response.json(); //extrait le json de la réponse (promise / async)
+                        
+                    })
+                    .then((data) => {
+
+                        if (statusCode==200 || statusCode==201)
+                        {
+                            //réaffiche simplement la liste de livres
+                            displayBooksList();
+                        }
+                        else
+                        {
+                            // le dernier paramètre est la fonction à rappeler si en se reconnecte
+                            document.querySelector("#addUpdateBookError").innerText(data.message);
+                        }
+                    })
+
+               
+            }
+        }
+
+
+
+
+
+        // Pour que tout ce qui est dans "ready" soit appelé après le chargement de la page.
+        var ready = (callback) => {
+            if (document.readyState != "loading") {
+                callback();
+            }
+            else { 
+                document.addEventListener("DOMContentLoaded", callback);
+            }
+        }
+        ready(() => { 
+            displayBooksList();
+            initSubmitCallbacks();
+        });
+
+    </script>
+
+</head>
+
+<body>
+
+    <!-- Titre -->
+    <header class="intro">
+        <h1> Books API Client Example </h1>
+    </header>
+
+
+    <!-- 
+    DIV contenant le formulaire d'authentification -->
+    <div id="loginModal" class="modal">
+  
+        <form id="loginForm" class="modal-content animate" >
+            <div class="dlgheadcontainer">
+                <span onclick="document.getElementById('loginModal').style.display='none'" class="close" title="Close Modal">&times;</span>
+                    <h1>Log-in !</h1>
+            </div>
+
+            <div class="dlgcontainer">
+                <label for="username"><b>Username</b></label>
+                <input type="text" placeholder="Enter Username" name="name" id="username" required>
+
+                <label for="password"><b>Password</b></label>
+                <input type="password" placeholder="Enter Password" name="password" id="password" required>
+                    
+                <button type="submit" class="okbtn">Login</button>
+                <button type="button" onclick="document.getElementById('loginModal').style.display='none'" class="cancelbtn">Cancel</button>
+
+                <div class="form-group">
+                    <!-- Texte qui servira à afficher les eventuelles erreurs -->
+                    <small id="authError" class="text-danger">
+
+                    </small>
+                </div>
+            </div>
+
+        </form>
+    </div>
+
+    
+    <!-- 
+        DIV contenant le formulaire d'ajout ou de modif d'un livre
+    -->
+    <div class="modal" id="addUpdateBookModal" >
+       
+
+        <!-- Le formulaire avec un ID pour pouvoir être récupéré lors de la soumission -->
+        <form id="addUpdateBookForm" class="modal-content animate" >
+
+            <div class="dlgheadcontainer">
+                <span onclick="document.getElementById('addUpdateBookModal').style.display='none'" class="close" title="Close Modal">&times;</span>
+                <h1 id="addUpdateBookModalLabel">Modify Book</h1>
+            </div>
+
+            <!-- Mise en forme des champs input du formulaire -->
+            <div class="dlgcontainer">
+                <input type="hidden" name="action" id="addorupdate">
+
+                <label for="bookid"><b>Book ID :</b></label>
+                <input type="number" name="id" id="bookid" placeholder="Book ID">
+
+                <br/>
+                <br/>
+                <label for="bookname"><b>Book Title :</b></label>
+                <input type="text" name="name" id="bookname" placeholder="Book Title">
+
+                <label for="bookauthor"><b>Book 's Author :</b></label>
+                <input type="text" name="author" id="bookauthor" placeholder="Book 's Author">
+
+                <label for="bookdescription"><b>Book 's Description :</b></label>
+                <input type="text" name="description" id="bookdescription" placeholder="Book 's Description">
+
+                <!-- Mise en forme des boutons du formulaire ==> SUBMIT & CANCEL-->
+                <button type="submit" class="okbtn">Apply</button>
+                <button type="button" onclick="document.getElementById('addUpdateBookModal').style.display='none'" class="cancelbtn">Cancel</button>
+                
+                <div class="form-group">
+                    <!-- Texte qui servira à afficher les eventuelles erreurs -->
+                    <small id="addUpdateBookError" class="text-danger">
+
+                    </small>
+                </div>
+            </div>
+
+            
+        </form>
+    </div>
+
+
+
+    <div class="row">
+        <div class="col-sm">
+
+            <!-- 
+                Le tableau qui contiendra la liste de livre mais qui est vide pour l'instant.
+                Je lui donne un ID pour pouvoir y accèder depuis jquery (==> #booksTable) 
+            -->
+            <table id="booksTable" style="width:100%;margin: auto;">
+                <thead >
+                    <tr>
+                        <th class="align-middle">Thumb</th>
+                        <th class="align-middle">Name</th>
+                        <th class="align-middle">Author</th>
+                        <th class="align-middle">Description</th>
+                        <th colspan=2 class="align-middle"><button onclick="addormodifyBook();" type='button' class='btn btn-success'><i class='fa fa-plus'></i></button></th>
+                    </tr>
+                </thead>
+                <tbody>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+
+
+
+    <footer class="credit">Author: Emilien Micard:</footer>
+
+
+
+</body>
+
+</html>

@@ -1,0 +1,200 @@
+Windows PowerShell
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Install the latest PowerShell for new features and improvements! https://aka.ms/PSWindows
+
+PS C:\Users\Josina Maluleque> docker --version
+Docker version 28.4.0, build d8eb465
+PS C:\Users\Josina Maluleque> docker run hello-world
+Unable to find image 'hello-world:latest' locally
+latest: Pulling from library/hello-world
+17eec7bbc9d7: Pull complete
+Digest: sha256:05813aedc15fb7b4d732e1be879d3252c1c9c25d885824f6295cab4538cb85cd
+Status: Downloaded newer image for hello-world:latest
+
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
+
+To generate this message, Docker took the following steps:
+ 1. The Docker client contacted the Docker daemon.
+ 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+    (amd64)
+ 3. The Docker daemon created a new container from that image which runs the
+    executable that produces the output you are currently reading.
+ 4. The Docker daemon streamed that output to the Docker client, which sentit
+    to your terminal.
+
+To try something more ambitious, you can run an Ubuntu container with:
+ $ docker run -it ubuntu bash
+
+Share images, automate workflows, and more with a free Docker ID:
+ https://hub.docker.com/
+
+For more examples and ideas, visit:
+ https://docs.docker.com/get-started/
+
+PS C:\Users\Josina Maluleque> docker ps
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+PS C:\Users\Josina Maluleque> docker ps -a
+CONTAINER ID   IMAGE             COMMAND                  CREATED          STATUS                          PORTS                 NAMES
+671c481b9327   hello-world       "/hello"                 16 minutes ago   Exited (0) About a minute ago                 stoic_leavitt
+c77f9facca88   mysql:latest      "docker-entrypoint.s…"   3 months ago     Exited (255) 40 minutes ago     33060/tcp, 0.0.0.0:32768->3306/tcp, 0.0.0.0:32769->5432/tcp   wikicoaster-database-1
+03a0b4775c10   axllent/mailpit   "/mailpit"               3 months ago     Exited (255) 40 minutes ago     1110/tcp, 0.0.0.0:32770->1025/tcp, 0.0.0.0:32771->8025/tcp    wikicoaster-mailer-1
+PS C:\Users\Josina Maluleque> docker -rm 671c481b9327
+unknown shorthand flag: 'r' in -rm
+
+Usage:  docker [OPTIONS] COMMAND [ARG...]
+
+Run 'docker --help' for more information
+PS C:\Users\Josina Maluleque> docker rm 671c481b9327
+671c481b9327
+PS C:\Users\Josina Maluleque> docker pull httpd:latest
+latest: Pulling from library/httpd
+4f4fb700ef54: Pull complete
+119d43eec815: Pull complete
+a062e9825802: Pull complete
+e0f36fcb159c: Pull complete
+825b27552744: Pull complete
+5e136ef74846: Pull complete
+Digest: sha256:dd178595edd6d4f49296f62f9587238db2cd1045adfff6fccc15a6c4d08f5d2e
+Status: Downloaded newer image for httpd:latest
+docker.io/library/httpd:latest
+PS C:\Users\Josina Maluleque> docker run --test mywebserver -p 8080:80 httpd:latest
+unknown flag: --test
+
+Usage:  docker run [OPTIONS] IMAGE [COMMAND] [ARG...]
+
+Run 'docker run --help' for more information
+PS C:\Users\Josina Maluleque> docker run --test mywebserver -p 8080:80 httpd:latest
+unknown flag: --test
+
+Usage:  docker run [OPTIONS] IMAGE [COMMAND] [ARG...]
+
+Run 'docker run --help' for more information
+PS C:\Users\Josina Maluleque> docker run --test mywebserver -p 8080:80 -d httpd:latest
+unknown flag: --test
+
+Usage:  docker run [OPTIONS] IMAGE [COMMAND] [ARG...]
+
+Run 'docker run --help' for more information
+PS C:\Users\Josina Maluleque> docker run --name mywebserver -p 8080:80 -d httpd:latest
+b36cdc278aeb52ad30f9b9c1164975542a49418204e25c5af5da1329b4998dab
+PS C:\Users\Josina Maluleque> docker exec mywebserver -it /bash/bin
+OCI runtime exec failed: exec failed: unable to start container process: exec: "-it": executable file not found in $PATH: unknown
+PS C:\Users\Josina Maluleque> docker exec -it mywebserver /bash/bin
+OCI runtime exec failed: exec failed: unable to start container process: exec: "/bash/bin": stat /bash/bin: no such file or directory: unknown
+PS C:\Users\Josina Maluleque> docker exec -it mywebserver /bin/bash
+root@b36cdc278aeb:/usr/local/apache2# cd htdocs/
+root@b36cdc278aeb:/usr/local/apache2/htdocs# ls
+index.html
+root@b36cdc278aeb:/usr/local/apache2/htdocs#  echo "<h1> Ca marche </h1>" >index.html
+root@b36cdc278aeb:/usr/local/apache2/htdocs# ls
+index.html
+root@b36cdc278aeb:/usr/local/apache2/htdocs# exit
+exit
+PS C:\Users\Josina Maluleque> docker rm -f mywebserver
+mywebserver
+PS C:\Users\Josina Maluleque> docker run -d mywebserver -p 8080:80 -v
+Unable to find image 'mywebserver:latest' locally
+docker: Error response from daemon: pull access denied for mywebserver, repository does not exist or may require 'docker login'
+
+Run 'docker run --help' for more information
+PS C:\Users\Josina Maluleque> docker run -d --name mywebserver -p 8080:80 -v
+flag needs an argument: 'v' in -v
+
+Usage:  docker run [OPTIONS] IMAGE [COMMAND] [ARG...]
+
+Run 'docker run --help' for more information
+PS C:\Users\Josina Maluleque> docker run -d --name mywebserver -p 8080:80 -v "$(PWD)/httpd/www:/usr/local/apache2/htdocs" httpd:latest
+111bfbbe444df85847d7b763f904de9de6518685c53b94375807a25bac92c12f
+PS C:\Users\Josina Maluleque> docker run -d --name mywebserver -p 8080:80 -v "$(PWD)/httpd/www:/usr/local/apache2/htdocs" httpd:latest
+docker: Error response from daemon: Conflict. The container name "/mywebserver" is already in use by container "111bfbbe444df85847d7b763f904de9de6518685c53b94375807a25bac92c12f". You have to remove (or rename) that container tobe able to reuse that name.
+
+Run 'docker run --help' for more information
+PS C:\Users\Josina Maluleque> docker run -d --name mywebserver -p 8080:80 -v "$(PWD)/httpd/www:/usr/local/apache2/htdocs" httpd:latest
+0acd2cc4ef94293b8aadde1ef77d9609f3f6cce63a65b3270dca399ab9dce0c4
+PS C:\Users\Josina Maluleque> docker run -d --name mywebserver -p 8080:80 -v "$(PWD)/www:/usr/local/apache2/htdocs" httpd:latest
+f25cdab1bfe759c3d0fc6a5e40d1bd8943c30d7e059133a3761267c02124b86a
+PS C:\Users\Josina Maluleque> cd "C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver"
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver> docker run -d --name mywebserver -p 8080:80 -v "$(PWD)/www:/usr/local/apache2/htdocs" httpd:latest
+be925b14df71b049a9cb79c059bd7f6a99237fa08e38d34d83a6545360550a7a
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\T> docker run -p 8888:8888 -e JUPYTER_ENABLE_LAB=yes -e JUPYTER_TOKEN=docker --name jupyter -d jupyter/datascience-notebook
+Unable to find image 'jupyter/datascience-notebook:latest' locally
+latest: Pulling from jupyter/datascience-notebook
+4f4fb700ef54: Pull complete
+822c4cbcf6a6: Pull complete
+fd92c719666c: Pull complete
+02c2173301db: Pull complete
+f5302bfd25be: Pull complete
+e488194bf535: Pull complete
+9a165b6e9dc7: Pull complete
+d25166dcdc7b: Pull complete
+de2cdd875fa8: Pull complete
+abaa8376a650: Pull complete
+964fc3e4ff9f: Pull complete
+1f9ad23c07ac: Pull complete
+2c4c69587ee4: Pull complete
+d19266e0cb17: Pull complete
+75d33599f5f2: Pull complete
+aece8493d397: Pull complete
+5689442fd4e1: Pull complete
+31973ea82470: Pull complete
+734ea0c3d94e: Pull complete
+9a6a202f62a6: Pull complete
+ef8373d600b0: Pull complete
+dc42adc7eb73: Pull complete
+aa099bb9e49a: Pull complete
+088f11eb1e74: Pull complete
+a21a167f7127: Pull complete
+5201d3116fb6: Pull complete
+96ee7e4439c7: Pull complete
+77e45ee945dc: Pull complete
+a30f89a0af6c: Pull complete
+Digest: sha256:476c6e673e7d5d8b5059f8680b1c6a988942a79263da651bf302dc696ab311f2
+Status: Downloaded newer image for jupyter/datascience-notebook:latest
+06cf9c79ae3772c26946e35d6d685c3dcf1237f85b50b89775fb4bd15bc178da
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver> docker run -v "$PWD/wkidir:home/jovyan"-p 8888:8888 -e JUPYTER_ENABLE_LAB=yes -e JUPYTER_TOKEN=docker --name jupyter -d jupyter/datascience-notebook
+docker: Error response from daemon: invalid volume specification: '/run/desktop/mnt/host/c/Users/Josina Maluleque/Documents/BUT_INFORMATIQUE/BUT2/SEMESTER2/Architecture Logicielle/TD1/mywebserver/wkidir:home/jovyan': invalid mount config for type "bind": invalid mount path: 'home/jovyan' mount path must be absolute
+
+Run 'docker run --help' for more information
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver> docker run -v "$PWD/wkidir:/home/jovyan" -p 8888:8888 -e JUPYTER_ENABLE_LAB=yes -e JUPYTER_TOKEN=docker --name jupyter -d jupyter/datascience-notebook
+e89ce4decaa50b7165e37c74b638c8d8762978d43657dc37158f5170c237c8a4
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver> jupyter/datascience-notebook:latest
+jupyter/datascience-notebook:latest : The term
+'jupyter/datascience-notebook:latest' is not recognized as the name of a
+cmdlet, function, script file, or operable program. Check the spelling of
+the name, or if a path was included, verify that the path is correct and
+try again.
+At line:1 char:1
++ jupyter/datascience-notebook:latest
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (jupyter/datascience-noteboo
+   k:latest:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver> docker pull jupyter/datascience-notebook
+
+Using default tag: latest
+latest: Pulling from jupyter/datascience-notebook
+Digest: sha256:476c6e673e7d5d8b5059f8680b1c6a988942a79263da651bf302dc696ab311f2
+Status: Image is up to date for jupyter/datascience-notebook:latest
+docker.io/jupyter/datascience-notebook:latest
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver> cd "C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver\wkidir"
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver\wkidir> docker compose up -d
+validating C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver\wkidir\docker-compose.yml: volumes must be a mapping
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver\wkidir> docker compose up -d
+validating C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver\wkidir\docker-compose.yml: volumes must be a mapping
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver\wkidir> cd LAMP
+cd : Cannot find path 'C:\Users\Josina
+Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture
+Logicielle\TD1\mywebserver\wkidir\LAMP' because it does not exist.
+At line:1 char:1
++ cd LAMP
++ ~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\Josina...ver\wkidi
+   r\LAMP:String) [Set-Location], ItemNotFoundException
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.S
+   etLocationCommand
+
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver\wkidir> cd "C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver\LAMP"
+PS C:\Users\Josina Maluleque\Documents\BUT_INFORMATIQUE\BUT2\SEMESTER2\Architecture Logicielle\TD1\mywebserver\LAMP>
